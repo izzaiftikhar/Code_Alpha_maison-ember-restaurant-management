@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maison Ember — Restaurant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="nav" id="nav">
+  <a class="brand" href="#top">Maison Ember</a>
+  <nav><a class="hide-m" href="#menu">Menu</a><a class="hide-m" href="#reserve">Reserve</a><a class="hide-m" href="/admin.html">Staff</a>
+    <button class="btn gold sm" id="cartBtn">Your order (<span id="cartCount">0</span>)</button></nav>
+</header>
+
+<section class="hero" id="top">
+  <div>
+    <h1>Fire, salt and good company.</h1>
+    <p>Wood-fired plates, charcoal grills and a short, seasonal menu. Order from your table or book an evening with us.</p>
+    <div class="cta"><a class="btn primary" href="#menu">Order from the menu</a><a class="btn ghost" href="#reserve">Reserve a table</a></div>
+  </div>
+</section>
+
+<section class="section" id="menu">
+  <div class="head"><h2>The menu</h2><div class="tabs" id="tabs"></div></div>
+  <div class="menu" id="menuGrid"></div>
+</section>
+
+<section class="reserve" id="reserve">
+  <div class="img"></div>
+  <div class="form">
+    <h2>Reserve a table</h2><p>Open daily, 12:00 to 23:00. Last seating at 22:00. Tables are held for 90 minutes.</p>
+    <form id="resForm">
+      <div class="two"><div><label>Date</label><input type="date" name="date" required></div>
+      <div><label>Time</label><select name="time" required></select></div></div>
+      <div class="two"><div><label>Guests</label><input type="number" name="party_size" min="1" max="8" value="2" required></div>
+      <div><label>Name</label><input name="customer_name" required></div></div>
+      <div class="two"><div><label>Phone</label><input name="phone" type="tel" required></div>
+      <div><label>Special requests</label><input name="notes" placeholder="Birthday, high chair…"></div></div>
+      <div class="avail" id="avail"></div>
+      <div class="err" id="resErr" style="color:#ffb4a2"></div>
+      <button class="btn primary" style="margin-top:6px">Book this table</button>
+    </form>
+    <div id="resDone"></div>
+    <p class="small" style="margin-top:22px">Need to cancel? Enter your confirmation code:
+      <input id="cancelCode" placeholder="e.g. 4F2A9C" style="width:140px;display:inline-block;padding:6px 10px"> <button class="linkbtn" id="cancelRes">Cancel reservation</button></p>
+  </div>
+</section>
+
+<footer><span>Maison Ember · 12 Garden Road, Faisalabad</span><span>Open daily 12:00 – 23:00 · <a href="/admin.html">Staff login</a></span></footer>
+
+<div class="drawer" id="drawer" hidden><div class="panel" id="panel"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="site.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maison Ember — Staff</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="admin">
+<div id="login" class="loginbox" hidden>
+  <h2>Staff login</h2><p style="color:var(--muted);margin:0 0 8px">Manager: admin@maison.com / Admin@123<br>Floor staff: staff@maison.com / Staff@123</p>
+  <form id="lf"><label>Email</label><input name="email" type="email" required><label>Password</label><input name="password" type="password" required>
+    <div class="err" id="le"></div><button class="btn primary" style="width:100%">Log in</button></form>
+</div>
+<div id="app" hidden>
+  <div class="bar"><a class="brand" href="/" style="color:#fff;text-decoration:none">Maison Ember</a>
+    <div class="tabs" id="tabs"></div><span id="who" style="font-size:14px"></span><button class="btn sm" id="out">Log out</button></div>
+  <div class="page" id="page"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="admin.js"></script>
+<script src="menu-admin.js"></script>
+</body>
+</html>
