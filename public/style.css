@@ -217,3 +217,6 @@ th{background:#f7f5ef;color:var(--muted);font-weight:500;font-size:13px} tr:last
 
 /* Reserve section photo */
 .reserve .img { background: url('reserve.jpg') center 65% / cover no-repeat; }
+
+/* Reserve section photo */
+.reserve .img { background: url('reserve.jpg') center 65% / cover no-repeat; }
