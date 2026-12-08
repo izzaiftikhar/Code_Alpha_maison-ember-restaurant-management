@@ -220,3 +220,15 @@ th{background:#f7f5ef;color:var(--muted);font-weight:500;font-size:13px} tr:last
 
 /* Reserve section photo */
 .reserve .img { background: url('reserve.jpg') center 65% / cover no-repeat; }
+
+.reserve .img { background-position: center 45%; }
+
+/* Hero polish */
+.hero h1 { font-size: clamp(44px, 6vw, 80px); line-height: 1.05; max-width: none; width: min(100%, 11em); text-wrap: balance; }
+.nav:not(.solid) { background: linear-gradient(rgba(12, 35, 33, 0.8), rgba(12, 35, 33, 0)); }
+
+/* Hero balance */
+.hero { align-items: center; padding-top: 100px; }
+.hero h1 { font-size: clamp(52px, 8vw, 112px); line-height: 1; width: auto; max-width: 8.5em; }
+.hero > div::before { content: "WOOD-FIRED DINING \00B7  FAISALABAD"; display: block; margin-bottom: 18px; color: #d4ae72; letter-spacing: 4px; font-size: 14px; }
+.hero > div::after { content: "Open daily 12:00 \2013  23:00  \00B7  12 Garden Road"; display: block; margin-top: 36px; padding-top: 18px; max-width: 480px; border-top: 1px solid rgba(176, 141, 87, 0.6); color: #e7e3d8; font-size: 15px; }
