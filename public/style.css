@@ -181,3 +181,39 @@ th{background:#f7f5ef;color:var(--muted);font-weight:500;font-size:13px} tr:last
   .recipe-row { grid-template-columns: 1fr 1fr; }
   .recipe-row .recipe-remove { grid-column: 1 / -1; }
 }
+
+.brand-logo { height: 36px; width: auto; vertical-align: middle; margin-right: 10px; }
+
+#menu { display: grid; grid-template-columns: 180px minmax(0, 1fr); column-gap: 32px; row-gap: 28px; align-items: start; }
+#menu .head { display: contents; }
+#menu .head h2 { grid-column: 1 / -1; }
+#menu #tabs { grid-column: 1; grid-row: 2; flex-direction: column; flex-wrap: nowrap; position: sticky; top: 90px; }
+#menu #tabs .tab { width: 100%; text-align: left; }
+#menu #menuGrid { grid-column: 2; grid-row: 2; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+
+@media (max-width: 760px) {
+  #menu { grid-template-columns: minmax(0, 1fr); }
+  #menu #tabs { flex-direction: row; flex-wrap: wrap; position: static; }
+  #menu #tabs .tab { width: auto; }
+  #menu #menuGrid { grid-column: 1; grid-row: 3; }
+}
+
+/* Menu: four dishes per row */
+#menu { padding-top: 40px; padding-bottom: 40px; column-gap: 24px; }
+#menu #menuGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 20px; align-self: stretch; }
+#menu .dish .pic { aspect-ratio: 4 / 5; }
+#menu .dish h3 { font-size: 22px; }
+#menu #tabs { gap: 4px; }
+#menu #tabs .tab { padding: 5px 16px; }
+
+@media (max-width: 1100px) {
+  #menu #menuGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  #menu #tabs { gap: 6px; }
+  #menu #menuGrid { grid-template-columns: minmax(0, 1fr); }
+  #menu .dish .pic { aspect-ratio: 4 / 3; }
+}
+
+/* Reserve section photo */
+.reserve .img { background: url('reserve.jpg') center 65% / cover no-repeat; }
