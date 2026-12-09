@@ -1,17 +1,23 @@
 # Maison Ember - Restaurant Management System
 
-A restaurant management application built with **Node.js, Express.js, SQLite, and vanilla JavaScript**. It includes a customer-facing website, staff dashboard, REST API, order processing, table reservations, and inventory management.
+A full-stack restaurant management application built with **Node.js, Express.js, SQLite, and vanilla JavaScript**. It includes a customer-facing website, a staff dashboard, a REST API, order processing, table reservations, guest feedback, and inventory management.
 
 ## Features
 
-- Customer menu with dish images, descriptions, prices, and availability
-- Shopping cart with quantity controls
-- Dine-in and takeaway orders
+### Customer website
+- Hero section with the restaurant wordmark, call-to-action buttons, and opening hours
+- About section with the restaurant story and dining-room photography
+- Menu with dish images, descriptions, prices, category tabs, and availability
+- Shopping cart with quantity controls, dine-in and takeaway orders
+- Dedicated reservation section with live table availability, a confirmation code, and cancellation by code
+- Guest feedback wall with glass-style review cards and a "Share your feedback" modal (star rating, name, message)
+- Full-width footer with navigation and signature dishes
+
+### Staff and operations
+- Staff dashboard with role-based access (manager and floor staff)
 - Order status tracking and management
 - Table management and reservation availability checks
-- Reservation lookup and cancellation
-- Staff dashboard and role-based access
-- Inventory management and stock alerts
+- Inventory management with stock alerts
 - Automatic ingredient deduction when orders are placed
 - Stock restoration when orders are cancelled
 - Daily sales reports and top-selling dishes
@@ -21,9 +27,10 @@ A restaurant management application built with **Node.js, Express.js, SQLite, an
 - Node.js
 - Express.js
 - SQLite with better-sqlite3
-- HTML, CSS, and JavaScript
+- HTML, CSS, and JavaScript (no framework)
 - JSON Web Tokens (JWT)
 - bcryptjs
+- Google Fonts: Cormorant Garamond, Jost, Cinzel, Pinyon Script
 
 ## Installation and Setup
 
@@ -69,6 +76,12 @@ This script matches the additional menu dishes with their corresponding JPG imag
 
 ```powershell
 npm start
+```
+
+For development with automatic restarts on file changes:
+
+```powershell
+npm run dev
 ```
 
 Open:
@@ -154,6 +167,15 @@ These are development/demo credentials. Change the default credentials and confi
 | GET | `/api/reports/daily?date=YYYY-MM-DD` | Manager |
 | GET | `/api/reports/stock-alerts` | Manager |
 
+### Guest Feedback
+
+| Method | Endpoint | Access |
+|---|---|---|
+| GET | `/api/feedback` | Public (returns the latest 3 reviews) |
+| POST | `/api/feedback` | Public |
+
+`POST /api/feedback` expects JSON with `name` (2-60 characters), `rating` (1-5), and `message` (10-500 characters). Invalid input returns a `400` response with a clear error message. Submitted reviews are shown on the homepage feedback wall, newest first.
+
 ## Project Structure
 
 ```text
@@ -178,10 +200,21 @@ Restaurant_Management_System/
 │   ├── seed.js
 │   └── stock.js
 ├── .env.example
+├── .gitignore
 ├── package.json
 ├── package-lock.json
 └── server.js
 ```
+
+Files created when the app runs and kept out of Git: `restaurant.db` (the SQLite database) and `feedback.json` (guest reviews).
+
+## Design Notes
+
+- **Palette:** espresso brown, chestnut, candlelight amber, burgundy, and linen ivory, taken from the dining-room photography
+- **Typography:** Cormorant Garamond for headings, Jost for body text, Pinyon Script and Cinzel for the hero wordmark
+- **Layout:** full-width hero, split-screen reservation section, glass-style review cards, and a full-width footer
+- **Accessibility:** visible keyboard focus, labelled form fields, a native `<dialog>` for the feedback modal, and reduced-motion support
+- **Security:** guest feedback is rendered as plain text, so submitted content cannot inject HTML into the page
 
 ## Environment Configuration
 
@@ -196,9 +229,9 @@ Keep `.env` private. Never commit real credentials or secrets.
 
 ## Database and Deployment Notes
 
-This project currently uses SQLite through `better-sqlite3`. The local database file is created automatically and is excluded from Git.
+This project currently uses SQLite through `better-sqlite3`. The local database file is created automatically and is excluded from Git. Guest feedback is stored in a local `feedback.json` file, which is also excluded from Git.
 
-For production hosting, use a persistent database solution. A local SQLite file is not suitable for deployments where the application filesystem is temporary or shared across multiple instances.
+For production hosting, use a persistent database solution. A local SQLite file or JSON file is not suitable for deployments where the application filesystem is temporary or shared across multiple instances. On such platforms, move feedback into the database as well.
 
 ## Future Database Migration
 

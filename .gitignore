@@ -3,3 +3,7 @@ node_modules/
 *.log
 feedback.json
 restaurant.db
+*.db
+*.sqlite
+*.sqlite3
+.DS_Store
