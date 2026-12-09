@@ -2,24 +2,54 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Maison Ember — Restaurant</title>
+<title>Maison Ember &mdash; Restaurant</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
   <link rel="icon" type="image/png" href="/favicon.png">
 </head>
 <body>
 <header class="nav" id="nav">
   <a class="brand" href="#top"><img src="/logo-flame.png" alt="" class="brand-logo">Maison Ember</a>
-  <nav><a class="hide-m" href="#menu">Menu</a><a class="hide-m" href="#reserve">Reserve</a><a class="hide-m" href="/admin.html">Staff</a>
+  <nav><a class="hide-m" href="#about">About</a><a class="hide-m" href="#menu">Menu</a><a class="hide-m" href="#reserve">Reserve</a><a class="hide-m" href="#feedback">Feedback</a><a class="hide-m" href="/admin.html">Staff</a>
     <button class="btn gold sm" id="cartBtn">Your order (<span id="cartCount">0</span>)</button></nav>
 </header>
 
 <section class="hero" id="top">
-  <div>
+  <div class="hero-content">
+    <div class="hero-name">
+  <span class="hn-script">Maison Ember</span>
+  <em>Wood-fired dining in Faisalabad</em>
+</div>
     <h1>Fire, salt and good company.</h1>
     <p>Wood-fired plates, charcoal grills and a short, seasonal menu. Order from your table or book an evening with us.</p>
-    <div class="cta"><a class="btn primary" href="#menu">Order from the menu</a><a class="btn ghost" href="#reserve">Reserve a table</a></div>
+    <div class="cta">
+      <a class="btn primary" href="#menu">Order from the menu</a>
+      <a class="btn ghost" href="#reserve">Reserve a table</a>
+    </div>
+  </div>
+
+  <div class="hero-bar">
+    <div><b>Open daily</b><span>12:00 &ndash; 23:00</span></div>
+    <div><b>Last seating</b><span>22:00</span></div>
+    <div><b>Find us</b><span>12 Garden Road, Faisalabad</span></div>
+  </div>
+</section>
+
+<section class="about" id="about">
+  <div class="about-text">
+    <h2>About Maison Ember</h2>
+    <p>Maison Ember was built on one idea: the best meals are shared slowly, by firelight. Our kitchen cooks over live flame, with wood-fired plates and charcoal-grilled cuts finished by a team that treats every plate as a small piece of craft.</p>
+    <p>The menu is short and changes with the season. We buy from trusted local growers and suppliers, and every dish is prepared to order. Our dining room is warm, candlelit and unhurried, whether you are marking an anniversary, gathering the family or sitting down to a quiet dinner for two.</p>
+    <dl class="about-facts">
+      <div><dt>Cooked over</dt><dd>Wood and charcoal</dd></div>
+      <div><dt>Menu</dt><dd>Short and seasonal</dd></div>
+      <div><dt>Open</dt><dd>Daily, 12:00 &ndash; 23:00</dd></div>
+    </dl>
+  </div>
+  <div class="about-photos">
+    <img src="/about-room.jpg" alt="Candlelit dining room">
+    <img src="/about-table.jpg" alt="Table set for dinner">
   </div>
 </section>
 
@@ -29,27 +59,231 @@
 </section>
 
 <section class="reserve" id="reserve">
-  <div class="img"></div>
-  <div class="form">
-    <h2>Reserve a table</h2><p>Open daily, 12:00 to 23:00. Last seating at 22:00. Tables are held for 90 minutes.</p>
-    <form id="resForm">
-      <div class="two"><div><label>Date</label><input type="date" name="date" required></div>
-      <div><label>Time</label><select name="time" required></select></div></div>
-      <div class="two"><div><label>Guests</label><input type="number" name="party_size" min="1" max="8" value="2" required></div>
-      <div><label>Name</label><input name="customer_name" required></div></div>
-      <div class="two"><div><label>Phone</label><input name="phone" type="tel" required></div>
-      <div><label>Special requests</label><input name="notes" placeholder="Birthday, high chair…"></div></div>
-      <div class="avail" id="avail"></div>
-      <div class="err" id="resErr" style="color:#ffb4a2"></div>
-      <button class="btn primary" style="margin-top:6px">Book this table</button>
-    </form>
-    <div id="resDone"></div>
-    <p class="small" style="margin-top:22px">Need to cancel? Enter your confirmation code:
-      <input id="cancelCode" placeholder="e.g. 4F2A9C" style="width:140px;display:inline-block;padding:6px 10px"> <button class="linkbtn" id="cancelRes">Cancel reservation</button></p>
+  <div class="reserve-panel">
+    <aside class="reserve-side">
+  <blockquote class="side-quote">
+    <p>Fine dining is more than a meal; it's an experience that celebrates the art of taste.</p>
+    <span class="side-line"></span>
+    <cite>Maison Ember</cite>
+  </blockquote>
+</aside>
+
+    <div class="form reserve-form">
+      <h2>Reserve a table</h2>
+      <p>Open daily, 12:00 to 23:00. Last seating at 22:00. Tables are held for 90 minutes.</p>
+
+      <form id="resForm">
+        <div class="two">
+          <div>
+            <label>Date</label>
+            <input type="date" name="date" required>
+          </div>
+          <div>
+            <label>Time</label>
+            <select name="time" required></select>
+          </div>
+        </div>
+
+        <div class="two">
+          <div>
+            <label>Guests</label>
+            <input type="number" name="party_size" min="1" max="8" value="2" required>
+          </div>
+          <div>
+            <label>Name</label>
+            <input name="customer_name" required>
+          </div>
+        </div>
+
+        <div class="two">
+          <div>
+            <label>Phone</label>
+            <input name="phone" type="tel" required>
+          </div>
+          <div>
+            <label>Special requests</label>
+            <input name="notes" placeholder="Birthday, high chair&hellip;">
+          </div>
+        </div>
+
+        <div class="avail" id="avail"></div>
+        <div class="err" id="resErr" style="color:#ffb4a2"></div>
+
+        <button class="btn primary">Book this table</button>
+      </form>
+
+      <div id="resDone"></div>
+
+      <p class="small cancel-row">
+        Need to cancel? Enter your confirmation code:
+        <input id="cancelCode" placeholder="e.g. 4F2A9C">
+        <button class="linkbtn" id="cancelRes">Cancel reservation</button>
+      </p>
+    </div>
   </div>
 </section>
 
-<footer><span>Maison Ember · 12 Garden Road, Faisalabad</span><span>Open daily 12:00 – 23:00 · <a href="/admin.html">Staff login</a></span></footer>
+<section class="feedback" id="feedback">
+  <div class="feedback-head">
+    <h2>What our guests say</h2>
+    <p>Notes from evenings spent with us.</p>
+  </div>
+
+  <div class="feedback-grid" id="feedbackGrid">
+    <article class="review-card sample">
+      <div class="stars" aria-label="Five out of five stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+      <p class="review-text">An unforgettable dining experience. The food was beautifully prepared, and every detail made the evening special.</p>
+      <div class="review-foot"><span class="review-initial">O</span><div><strong>Olivia Bennett</strong><small>Sample guest testimonial</small></div></div>
+    </article>
+    <article class="review-card sample">
+      <div class="stars" aria-label="Five out of five stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+      <p class="review-text">Wonderful atmosphere, incredible flavours and genuinely warm service. We'll definitely be coming back.</p>
+      <div class="review-foot"><span class="review-initial">D</span><div><strong>Daniel Morgan</strong><small>Sample guest testimonial</small></div></div>
+    </article>
+    <article class="review-card sample">
+      <div class="stars" aria-label="Five out of five stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+      <p class="review-text">A beautiful place for dinner. The ambience and wood-fired dishes made our evening memorable.</p>
+      <div class="review-foot"><span class="review-initial">S</span><div><strong>Sophia Williams</strong><small>Sample guest testimonial</small></div></div>
+    </article>
+  </div>
+
+  <button class="btn gold fb-cta" id="fbOpen" type="button">Share your feedback</button>
+</section>
+
+<footer class="site-footer">
+  <div class="foot-card">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="#top"><img src="/logo-flame.png" alt="" class="brand-logo">Maison Ember</a>
+        <p>Wood-fired plates, charcoal grills and a short, seasonal menu, made for long evenings and good company.</p>
+      </div>
+
+      <div>
+        <h4>Explore</h4>
+        <ul>
+          <li><a href="#about">About us</a></li>
+          <li><a href="#menu">The menu</a></li>
+          <li><a href="#reserve">Reserve a table</a></li>
+          <li><a href="#feedback">Guest feedback</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Signature dishes</h4>
+        <ul>
+          <li><a href="#menu">Ember-Grilled Tenderloin</a></li>
+          <li><a href="#menu">Beef Stroganoff</a></li>
+          <li><a href="#menu">Chicken Mozzarella Bake</a></li>
+          <li><a href="#menu">Chocolate Pancake Bites</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Guests</h4>
+        <ul>
+          <li><a href="#menu">Order from the menu</a></li>
+          <li><a href="#reserve">Cancel a reservation</a></li>
+          <li><a href="/admin.html">Staff login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="foot-copy">12 Garden Road, Faisalabad &middot; Open daily 12:00 &ndash; 23:00 &middot; &copy; 2026 Maison Ember</p>
+  </div>
+</footer>
+
+<dialog class="fb-dialog" id="fbDialog" aria-labelledby="fbTitle">
+  <button class="close" type="button" data-fb-close aria-label="Close">&times;</button>
+
+  <form id="fbForm" novalidate>
+    <h2 id="fbTitle">How was your evening?</h2>
+    <p class="fb-sub">Tell us what we did well and what we can do better.</p>
+
+    <fieldset class="rate">
+      <legend>Your rating</legend>
+      <div class="stars-input">
+        <input type="radio" id="s5" name="rating" value="5"><label for="s5" title="5 stars">&#9733;</label>
+        <input type="radio" id="s4" name="rating" value="4"><label for="s4" title="4 stars">&#9733;</label>
+        <input type="radio" id="s3" name="rating" value="3"><label for="s3" title="3 stars">&#9733;</label>
+        <input type="radio" id="s2" name="rating" value="2"><label for="s2" title="2 stars">&#9733;</label>
+        <input type="radio" id="s1" name="rating" value="1"><label for="s1" title="1 star">&#9733;</label>
+      </div>
+    </fieldset>
+
+    <label for="fbName">Your name</label>
+    <input id="fbName" name="name" maxlength="60" autocomplete="name">
+
+    <label for="fbMsg">Your feedback</label>
+    <textarea id="fbMsg" name="message" maxlength="500" rows="4" placeholder="The food, the service, the atmosphere&hellip;"></textarea>
+
+    <div class="err" id="fbErr" role="alert"></div>
+    <button class="btn primary" type="submit">Send feedback</button>
+  </form>
+
+  <div class="fb-done" id="fbDone" hidden>
+    <h2>Thank you</h2>
+    <p>Your feedback is now on our wall. We read every note.</p>
+    <button class="btn gold" type="button" data-fb-close>Close</button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  const dlg = document.getElementById('fbDialog'),
+        form = document.getElementById('fbForm'),
+        grid = document.getElementById('feedbackGrid'),
+        err = document.getElementById('fbErr'),
+        done = document.getElementById('fbDone');
+
+  document.getElementById('fbOpen').addEventListener('click', () => {
+    form.reset(); err.textContent = ''; form.hidden = false; done.hidden = true;
+    dlg.showModal();
+  });
+  document.querySelectorAll('[data-fb-close]').forEach(b => b.addEventListener('click', () => dlg.close()));
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
+  function card(r) {
+    const a = document.createElement('article'); a.className = 'review-card live';
+    const s = document.createElement('div'); s.className = 'stars';
+    s.textContent = '\u2605'.repeat(r.rating) + '\u2606'.repeat(5 - r.rating);
+    s.setAttribute('aria-label', r.rating + ' out of 5 stars');
+    const p = document.createElement('p'); p.className = 'review-text'; p.textContent = r.message;
+    const f = document.createElement('div'); f.className = 'review-foot';
+    const i = document.createElement('span'); i.className = 'review-initial'; i.textContent = r.name.charAt(0).toUpperCase();
+    const w = document.createElement('div'), n = document.createElement('strong'), m = document.createElement('small');
+    n.textContent = r.name; m.textContent = 'Guest feedback';
+    w.append(n, m); f.append(i, w); a.append(s, p, f);
+    return a;
+  }
+
+  async function load() {
+    try {
+      const list = await (await fetch('/api/feedback')).json();
+      if (!Array.isArray(list) || !list.length) return;
+      grid.querySelectorAll('.live').forEach(c => c.remove());
+      list.slice().reverse().forEach(r => grid.prepend(card(r)));
+      if (list.length >= 3) grid.querySelectorAll('.sample').forEach(c => c.remove());
+    } catch (e) { /* keep the sample cards */ }
+  }
+  load();
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); err.textContent = '';
+    const data = Object.fromEntries(new FormData(form));
+    if (!data.rating) { err.textContent = 'Please choose a star rating.'; return; }
+    if (!data.name || data.name.trim().length < 2) { err.textContent = 'Please enter your name.'; return; }
+    if (!data.message || data.message.trim().length < 10) { err.textContent = 'Please write at least 10 characters.'; return; }
+    const btn = form.querySelector('[type=submit]'); btn.disabled = true;
+    try {
+      const res = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
+      form.hidden = true; done.hidden = false; load();
+    } catch (ex) { err.textContent = ex.message; }
+    finally { btn.disabled = false; }
+  });
+})();
+</script>
 
 <div class="drawer" id="drawer" hidden><div class="panel" id="panel"></div></div>
 <div class="toast" id="toast" role="status"></div>
