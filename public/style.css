@@ -429,3 +429,31 @@ img{max-width:100%}
   .review-card:hover{transform:none}
   .btn:hover{transform:none}
 }
+/* ================= MOBILE FIX 2: cleaner hero + nav menu (paste at the very END of style.css) ================= */
+@media(max-width:800px){
+  /* nav: brand left, [menu][order] right on ONE row, links drop below when open */
+  .nav nav{display:contents}
+  .brand{margin-right:auto}
+  .menu-btn{order:1}
+  #cartBtn{order:2}
+  .nav.open nav a.hide-m{order:3;flex:1 1 100%;padding:14px 4px;font-size:17px;letter-spacing:.02em}
+  .nav.open nav a.hide-m:first-of-type{margin-top:10px}
+  .nav.open{padding-bottom:10px;box-shadow:0 24px 40px rgba(0,0,0,.45)}
+
+  /* hero: more breathing room, less clutter */
+  .hero{padding:88px 20px 24px;gap:22px}
+  .hero-name{margin-bottom:14px}
+  .hero-name em{font-size:18px;margin:8px 0 0 .1em}
+  .hero h1{font-size:clamp(28px,8vw,38px);line-height:1.12}
+  .hero p{font-size:16px;line-height:1.6;margin:14px 0 22px}
+  .hero .cta{gap:10px}
+  .hero .cta .btn{padding:13px 20px;font-size:16px}
+
+  /* info strip: 2 columns + address on its own row (3 rows became 2) */
+  .hero-bar{grid-template-columns:1fr 1fr;column-gap:16px}
+  .hero-bar div,.hero-bar div + div{padding:10px 0;border-top:1px solid rgba(246,237,224,.16)}
+  .hero-bar div:nth-child(1),.hero-bar div:nth-child(2){border-top:0}
+  .hero-bar div:nth-child(3){grid-column:1/-1}
+  .hero-bar b{font-size:13px}
+  .hero-bar span{font-size:17px}
+}
