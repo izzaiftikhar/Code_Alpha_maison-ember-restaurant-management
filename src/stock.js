@@ -1,80 +1,53 @@
-
- // Inventory auto-update logic shared by order placement and cancellation.
+// Inventory auto-update logic shared by order placement and cancellation.
 const db = require('./db');
 const { HttpError } = require('./auth');
 
-const recipeOf = (menuItemId) => db.prepare(`
+const recipeOf = (menuItemId, q = db) => q.all(`
   SELECT r.inventory_id, r.qty, i.name, i.stock, i.unit
   FROM recipe_items r
   JOIN inventory i ON i.id = r.inventory_id
   WHERE r.menu_item_id = ?
-`).all(menuItemId);
+`, [menuItemId]);
 
 // How many servings can be made from current stock
-function servingsLeft(menuItemId) {
-  const rec = recipeOf(menuItemId);
-
+async function servingsLeft(menuItemId, q = db) {
+  const rec = await recipeOf(menuItemId, q);
   if (!rec.length) return 999;
-
-  return Math.max(
-    0,
-    Math.min(...rec.map((r) => Math.floor((r.stock + 1e-9) / r.qty)))
-  );
+  return Math.max(0, Math.min(...rec.map((r) => Math.floor((r.stock + 1e-9) / r.qty))));
 }
 
-// Deduct ingredients when an order is placed
-function deduct(lines) {
+// Deduct ingredients when an order is placed (call inside a transaction: deduct(tx, lines))
+async function deduct(tx, lines) {
   const need = new Map();
-
   for (const line of lines) {
-    for (const ingredient of recipeOf(line.menu_item_id)) {
-      const current = need.get(ingredient.inventory_id) || {
-        qty: 0,
-        name: ingredient.name,
-        stock: ingredient.stock,
-        dish: line.name
-      };
-
-      current.qty += ingredient.qty * line.qty;
-      need.set(ingredient.inventory_id, current);
+    for (const ing of await recipeOf(line.menu_item_id, tx)) {
+      const cur = need.get(ing.inventory_id) || { qty: 0, name: ing.name, stock: ing.stock, dish: line.name };
+      cur.qty += ing.qty * line.qty;
+      need.set(ing.inventory_id, cur);
     }
   }
 
   // Check stock before making any deductions
-  for (const ingredient of need.values()) {
-    if (ingredient.qty > ingredient.stock + 1e-9) {
-      throw new HttpError(
-        409,
-        `Sorry, we can't make ${ingredient.dish} in that quantity right now (not enough ${ingredient.name.toLowerCase()}).`
-      );
+  for (const ing of need.values()) {
+    if (ing.qty > ing.stock + 1e-9) {
+      throw new HttpError(409, `Sorry, we can't make ${ing.dish} in that quantity right now (not enough ${ing.name.toLowerCase()}).`);
     }
   }
 
-  const update = db.prepare(`
-    UPDATE inventory
-    SET stock = ROUND(stock - ?, 3), updated_at = datetime('now')
-    WHERE id = ?
-  `);
-
-  for (const [inventoryId, ingredient] of need) {
-    update.run(ingredient.qty, inventoryId);
+  for (const [inventoryId, ing] of need) {
+    await tx.run(
+      `UPDATE inventory SET stock = ROUND((stock - ?)::numeric, 3)::double precision, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      [ing.qty, inventoryId]);
   }
 }
 
-// Restore ingredients when an order is cancelled
-function restore(lines) {
-  const update = db.prepare(`
-    UPDATE inventory
-    SET stock = ROUND(stock + ?, 3), updated_at = datetime('now')
-    WHERE id = ?
-  `);
-
+// Restore ingredients when an order is cancelled (restore(tx, items))
+async function restore(tx, lines) {
   for (const line of lines) {
-    for (const ingredient of recipeOf(line.menu_item_id)) {
-      update.run(
-        ingredient.qty * line.qty,
-        ingredient.inventory_id
-      );
+    for (const ing of await recipeOf(line.menu_item_id, tx)) {
+      await tx.run(
+        `UPDATE inventory SET stock = ROUND((stock + ?)::numeric, 3)::double precision, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        [ing.qty * line.qty, ing.inventory_id]);
     }
   }
 }

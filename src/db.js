@@ -1,92 +1,42 @@
-const Database = require('better-sqlite3');
-const path = require('path');
+require('dotenv').config();
+const { Pool, types } = require('pg');
 
-const db = new Database(process.env.DB_FILE || path.join(__dirname, '..', 'restaurant.db'));
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+types.setTypeParser(20, (v) => parseInt(v, 10));   // BIGINT / COUNT(*) -> number
+types.setTypeParser(1114, (v) => v);               // TIMESTAMP -> plain string, like SQLite
 
-db.exec(`
-CREATE TABLE IF NOT EXISTS users (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  email TEXT NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL,
-  role TEXT NOT NULL DEFAULT 'staff' CHECK (role IN ('staff','admin'))
-);
+if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
 
-CREATE TABLE IF NOT EXISTS inventory (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL UNIQUE,
-  unit TEXT NOT NULL,
-  stock REAL NOT NULL DEFAULT 0 CHECK (stock >= 0),
-  reorder_level REAL NOT NULL DEFAULT 0,
-  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
+  max: 5,
+});
 
-CREATE TABLE IF NOT EXISTS menu_items (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  description TEXT,
-  category TEXT NOT NULL,
-  price REAL NOT NULL CHECK (price >= 0),
-  image TEXT,
-  prep_minutes INTEGER NOT NULL DEFAULT 15,
-  available INTEGER NOT NULL DEFAULT 1
-);
+// lets you keep writing SQLite-style "?" placeholders
+const toPg = (sql) => { let i = 0; return sql.replace(/\?/g, () => `$${++i}`); };
 
--- What one serving of a menu item consumes from inventory
-CREATE TABLE IF NOT EXISTS recipe_items (
-  menu_item_id INTEGER NOT NULL REFERENCES menu_items(id) ON DELETE CASCADE,
-  inventory_id INTEGER NOT NULL REFERENCES inventory(id) ON DELETE CASCADE,
-  qty REAL NOT NULL CHECK (qty > 0),
-  PRIMARY KEY (menu_item_id, inventory_id)
-);
+const make = (q) => ({
+  query: (sql, p = []) => q.query(toPg(sql), p),
+  all:   async (sql, p = []) => (await q.query(toPg(sql), p)).rows,
+  get:   async (sql, p = []) => (await q.query(toPg(sql), p)).rows[0],
+  run:   async (sql, p = []) => q.query(toPg(sql), p),
+});
 
-CREATE TABLE IF NOT EXISTS tables (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  number INTEGER NOT NULL UNIQUE,
-  capacity INTEGER NOT NULL CHECK (capacity > 0),
-  status TEXT NOT NULL DEFAULT 'free' CHECK (status IN ('free','occupied'))
-);
+async function transaction(fn) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await fn(make(client));
+    await client.query('COMMIT');
+    return result;
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+}
 
-CREATE TABLE IF NOT EXISTS reservations (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  code TEXT NOT NULL UNIQUE,
-  table_id INTEGER NOT NULL REFERENCES tables(id),
-  customer_name TEXT NOT NULL,
-  phone TEXT NOT NULL,
-  party_size INTEGER NOT NULL CHECK (party_size > 0),
-  date TEXT NOT NULL,            -- YYYY-MM-DD
-  time TEXT NOT NULL,            -- HH:MM
-  duration_min INTEGER NOT NULL DEFAULT 90,
-  notes TEXT,
-  status TEXT NOT NULL DEFAULT 'booked' CHECK (status IN ('booked','seated','completed','cancelled','no_show')),
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
-CREATE TABLE IF NOT EXISTS orders (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  type TEXT NOT NULL CHECK (type IN ('dine-in','takeaway')),
-  table_id INTEGER REFERENCES tables(id),
-  customer_name TEXT NOT NULL,
-  notes TEXT,
-  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','preparing','ready','served','paid','cancelled')),
-  total REAL NOT NULL DEFAULT 0,
-  created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  paid_at TEXT
-);
-
-CREATE TABLE IF NOT EXISTS order_items (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
-  menu_item_id INTEGER NOT NULL REFERENCES menu_items(id),
-  name TEXT NOT NULL,
-  qty INTEGER NOT NULL CHECK (qty > 0),
-  unit_price REAL NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_res_slot ON reservations(date, table_id, status);
-CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
-`);
-
-module.exports = db;
+module.exports = { pool, transaction, ...make(pool) };
+// usage: const { all, get, run, transaction } = require('../db');
+// INSERT ... RETURNING id  -> (await get('INSERT ... RETURNING id', [..])).id

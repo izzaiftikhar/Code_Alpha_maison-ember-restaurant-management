@@ -1,4 +1,7 @@
+require('dotenv').config();
 const jwt = require('jsonwebtoken');
+
+if (!process.env.JWT_SECRET && process.env.VERCEL) throw new Error('JWT_SECRET is not set');
 const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
 const sign = (u) => jwt.sign({ id: u.id, role: u.role, name: u.name }, SECRET, { expiresIn: '12h' });
 
@@ -12,11 +15,17 @@ function staff(req, res, next) {
 const adminOnly = (req, res, next) =>
   req.user && req.user.role === 'admin' ? next() : res.status(403).json({ error: 'Manager access only.' });
 
-// Throw from inside a transaction to return a clean HTTP error
+// Throw from inside a handler or transaction to return a clean HTTP error
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
-const wrap = (fn) => (req, res) => {
-  try { fn(req, res); }
-  catch (e) { if (e instanceof HttpError) return res.status(e.code).json({ error: e.message }); console.error(e); res.status(500).json({ error: 'Something went wrong on our side.' }); }
+
+// Works for async handlers (Express 4 does not catch rejected promises itself)
+const wrap = (fn) => async (req, res, next) => {
+  try { await fn(req, res, next); }
+  catch (e) {
+    if (e instanceof HttpError) return res.status(e.code).json({ error: e.message });
+    console.error(e);
+    res.status(500).json({ error: 'Something went wrong on our side.' });
+  }
 };
 
 module.exports = { sign, staff, adminOnly, HttpError, wrap };
