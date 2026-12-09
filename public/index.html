@@ -12,6 +12,7 @@
 <header class="nav" id="nav">
   <a class="brand" href="#top"><img src="/logo-flame.png" alt="" class="brand-logo">Maison Ember</a>
   <nav><a class="hide-m" href="#about">About</a><a class="hide-m" href="#menu">Menu</a><a class="hide-m" href="#reserve">Reserve</a><a class="hide-m" href="#feedback">Feedback</a>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">&#9776;</button>
     <button class="btn gold sm" id="cartBtn">Your order (<span id="cartCount">0</span>)</button></nav>
 </header>
 
@@ -286,6 +287,14 @@
 
 <div class="drawer" id="drawer" hidden><div class="panel" id="panel"></div></div>
 <div class="toast" id="toast" role="status"></div>
+<script>
+  const navEl = document.getElementById('nav'), menuBtn = document.getElementById('menuBtn');
+  menuBtn.addEventListener('click', () => {
+    const open = navEl.classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', open);
+  });
+  navEl.querySelectorAll('a').forEach(a => a.addEventListener('click', () => navEl.classList.remove('open')));
+</script>
 <script src="site.js"></script>
 </body>
 </html>
