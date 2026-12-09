@@ -457,3 +457,20 @@ img{max-width:100%}
   .hero-bar b{font-size:13px}
   .hero-bar span{font-size:17px}
 }
+/* ================= MOBILE FIX 3: calmer hero (paste at the very END of style.css) ================= */
+@media(max-width:800px){
+  .hero{padding:92px 22px 26px;gap:24px}
+  .hero-name{margin-bottom:22px}
+  .hero-name .hn-script{font-size:clamp(46px,13.5vw,64px)}
+  .hero-name em{font-size:19px;margin:10px 0 0 .1em}
+  .hero h1{font-size:clamp(28px,8vw,36px);line-height:1.15}
+  .hero p{font-size:15.5px;line-height:1.65;margin:16px 0 26px;color:#d9ccb9;max-width:none;text-wrap:pretty}
+
+  /* two buttons side by side instead of stacked */
+  .hero .cta{flex-wrap:nowrap;gap:10px}
+  .hero .cta .btn{flex:1 1 0;padding:13px 8px;font-size:15px;white-space:nowrap}
+
+  /* info strip: hours only (the address is in the footer) */
+  .hero-bar div:nth-child(3){display:none}
+  .hero-bar div,.hero-bar div + div{padding:14px 0 2px}
+}
