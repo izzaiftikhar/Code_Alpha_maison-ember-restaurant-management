@@ -91,18 +91,6 @@ Open:
 
 A fresh database contains 40 menu dishes after completing the setup.
 
-## Demo Login Credentials
-
-**Manager**
-- Email: `admin@maison.com`
-- Password: `Admin@123`
-
-**Floor Staff**
-- Email: `staff@maison.com`
-- Password: `Staff@123`
-
-These are development/demo credentials. Change the default credentials and configure a strong `JWT_SECRET` before public deployment.
-
 ## API Endpoints
 
 ### Authentication
