@@ -241,3 +241,5 @@ For PostgreSQL deployment, the database layer and SQL queries will need to be ad
 
 **Project:** Maison Ember - Restaurant Management System
 **Internship:** CodeAlpha Backend Development
+
+[![Architecture diagram of izzaiftikhar/code_alpha_maison-ember-restaurant-management](https://gitdiagram.com/izzaiftikhar/code_alpha_maison-ember-restaurant-management/diagram.png)](https://gitdiagram.com/izzaiftikhar/code_alpha_maison-ember-restaurant-management?utm_source=readme&utm_medium=picture)
