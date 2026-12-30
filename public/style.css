@@ -496,3 +496,17 @@ body.admin #app #out{color:var(--ink);flex-shrink:0}
 body.admin #app .page{margin:0 0 0 220px;max-width:none;padding:28px}
 body.admin #sf input{flex:1 1 180px;width:auto}
 @media(max-width:700px){body.admin #app .bar{position:static;width:auto}body.admin #app .tabs{flex-direction:row;overflow-x:auto}body.admin #app .page{margin:0;padding:16px}}
+
+/* Staff glass cards */
+body.admin #app .bar{flex-wrap:nowrap;overflow-x:hidden}
+body.admin #app .bar>*{flex-shrink:0}
+.team-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px;padding:22px;border-radius:24px;background:radial-gradient(circle at 10% 15%,#e0b66b 0,transparent 40%),radial-gradient(circle at 90% 30%,#b8584a 0,transparent 42%),radial-gradient(circle at 50% 95%,#b87a35 0,transparent 45%),#efe3d0}
+.glass{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:22px;border-radius:20px;background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 30px rgba(42,24,16,.15);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.glass.off{opacity:.6}
+.glass .avatar{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:#2a1810;color:#e0b66b;font:600 22px var(--serif)}
+.glass .skills{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.glass .skills span{font-size:13px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.65)}
+.glass .pay{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:auto}
+.glass .pay input{width:100%;min-width:0}
+.glass .pay button,.glass .pay>b{grid-column:1/-1}
+.glass .more{display:flex;gap:8px}

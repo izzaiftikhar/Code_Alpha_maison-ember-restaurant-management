@@ -73,9 +73,13 @@ async function team(month = today().slice(0, 7), edit) {
   const list = await api('/team?month=' + month), e = list.find((s) => s.id === edit) || {};
   $('#page').innerHTML = head('Staff & salaries', `<input type="month" id="mo" value="${month}" style="width:auto">`) +
     `<form id="sf" class="box inline" style="flex-wrap:wrap;gap:10px;margin-bottom:18px"><input name="name" placeholder="Name" value="${esc(e.name)}" required><input name="role" placeholder="Role (chef, waiter…)" value="${esc(e.role)}" required><input name="phone" placeholder="Phone" value="${esc(e.phone)}"><input name="salary" type="number" min="0" placeholder="Monthly salary" value="${e.salary ?? ''}" required><input name="skills" placeholder="Skills" value="${esc(e.skills)}" style="flex-basis:100%"><button class="btn primary">${e.id ? 'Save changes' : 'Add staff'}</button></form>` +
-    table(['Name', 'Role', 'Skills', 'Phone', 'Salary', 'This month', ''], list.map((s) => `<tr><td><b>${esc(s.name)}</b>${s.active ? '' : ' (inactive)'}</td><td>${esc(s.role)}</td><td>${esc(s.skills)}</td><td>${esc(s.phone)}</td><td>${money(s.salary)}</td>
-      <td>${s.paid_net != null ? 'Paid ' + money(s.paid_net) : s.active ? `<div class="inline"><input type="number" min="0" placeholder="Bonus" data-b="${s.id}" style="width:90px"><input type="number" min="0" placeholder="Deduct" data-x="${s.id}" style="width:90px"><button class="btn sm primary" data-pay="${s.id}">Mark paid</button></div>` : '–'}</td>
-      <td><button class="btn sm" data-e="${s.id}">Edit</button> <button class="btn sm" data-t="${s.id}">${s.active ? 'Deactivate' : 'Reactivate'}</button></td></tr>`).join(''));
+    `<div class="team-grid">${list.map((s) => `<article class="glass${s.active ? '' : ' off'}">
+      <div class="avatar">${esc(s.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase())}</div>
+      <h3>${esc(s.name)}</h3><span class="pill">${esc(s.role)}${s.active ? '' : ' · inactive'}</span>
+      <div class="skills">${String(s.skills || '').split(',').filter((k) => k.trim()).map((k) => `<span>${esc(k.trim())}</span>`).join('')}</div>
+      <p><b>${money(s.salary)}</b> / month${s.phone ? '<br>' + esc(s.phone) : ''}</p>
+      <div class="pay">${s.paid_net != null ? `<b>✓ Paid ${money(s.paid_net)}</b>` : s.active ? `<input type="number" min="0" placeholder="Bonus" data-b="${s.id}"><input type="number" min="0" placeholder="Deduct" data-x="${s.id}"><button class="btn sm primary" data-pay="${s.id}">Mark paid</button>` : ''}</div>
+      <div class="more"><button class="btn sm" data-e="${s.id}">Edit</button><button class="btn sm" data-t="${s.id}">${s.active ? 'Deactivate' : 'Reactivate'}</button></div></article>`).join('') || '<p>No staff yet.</p>'}</div>`;
   const send = (path, method, body) => run(api(path, { method, body }).then(() => team(month)));
   const on = (attr, fn) => document.querySelectorAll(`[data-${attr}]`).forEach((b) => (b.onclick = () => fn(+b.dataset[attr])));
   $('#mo').onchange = (ev) => team(ev.target.value);
