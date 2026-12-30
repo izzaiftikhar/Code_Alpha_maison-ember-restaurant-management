@@ -5,6 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "migrate": "node scripts/migrate.js",
+    "staff": "node scripts/add-staff.js",
+    "recipes": "node scripts/add-recipe-steps.js",
     "dev": "node --watch server.js"
   },
   "dependencies": {

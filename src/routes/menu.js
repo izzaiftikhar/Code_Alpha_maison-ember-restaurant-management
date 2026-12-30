@@ -1,17 +1,25 @@
 const router = require('express').Router();
 const db = require('../db');
 const { staff, adminOnly, wrap } = require('../auth');
-const { servingsLeft, recipeOf } = require('../stock');
 
-const withStock = async (m) => { const left = await servingsLeft(m.id); return { ...m, available: !!m.available, servings_left: left, in_stock: left > 0 }; };
+// One query for all recipes (instead of one per dish), so lists load quickly
+async function withStockAll(dishes) {
+  const parts = await db.all('SELECT r.menu_item_id, r.inventory_id, r.qty, i.name, i.stock, i.unit FROM recipe_items r JOIN inventory i ON i.id = r.inventory_id');
+  return dishes.map((m) => {
+    const recipe = parts.filter((p) => p.menu_item_id === m.id);
+    const left = recipe.length ? Math.max(0, Math.min(...recipe.map((r) => Math.floor((r.stock + 1e-9) / r.qty)))) : 999;
+    return { ...m, available: !!m.available, servings_left: left, in_stock: left > 0, recipe };
+  });
+}
+const withStock = async (m) => (await withStockAll([m]))[0];
 
 router.get('/', wrap(async (req, res) => {
-  const rows = await db.all('SELECT * FROM menu_items WHERE available = TRUE ORDER BY category, price');
-  res.json(await Promise.all(rows.map(withStock)));
+  const list = await withStockAll(await db.all('SELECT * FROM menu_items WHERE available = TRUE ORDER BY category, price'));
+  res.json(list.map(({ recipe, ...m }) => m));
 }));
+
 router.get('/all', staff, wrap(async (req, res) => {
-  const rows = await db.all('SELECT * FROM menu_items ORDER BY category, name');
-  res.json(await Promise.all(rows.map(async (m) => ({ ...(await withStock(m)), recipe: await recipeOf(m.id) }))));
+  res.json(await withStockAll(await db.all('SELECT * FROM menu_items ORDER BY category, name')));
 }));
 
 const save = (id, b) => db.transaction(async (tx) => {

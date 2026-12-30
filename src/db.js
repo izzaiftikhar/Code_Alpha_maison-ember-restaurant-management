@@ -10,6 +10,8 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },
   max: 5,
+  keepAlive: true,
+  idleTimeoutMillis: 300000,   // reuse connections; reconnecting to Neon is slow
 });
 
 // lets you keep writing SQLite-style "?" placeholders

@@ -2,7 +2,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => 'Rs ' + Number(n || 0).toLocaleString();
 const A = { token: localStorage.getItem('stoken'), user: JSON.parse(localStorage.getItem('suser') || 'null'), tab: 'orders' };
-const TABS = [['orders', 'Orders'], ['tables', 'Tables'], ['reservations', 'Reservations'], ['inventory', 'Inventory'], ['menu', 'Menu'], ['reports', 'Reports']];
+const TABS = [['orders', 'Orders'], ['pos', 'POS'], ['payments', 'Payments'], ['recipes', 'Recipes'], ['team', 'Staff'], ['tables', 'Tables'], ['reservations', 'Reservations'], ['inventory', 'Inventory'], ['menu', 'Menu'], ['reports', 'Reports']];
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 async function api(path, opts = {}) {
@@ -18,7 +18,7 @@ function boot() {
   const ok = !!A.token; $('#login').hidden = ok; $('#app').hidden = !ok; if (!ok) return;
   const isAdmin = A.user.role === 'admin';
   $('#who').textContent = `${A.user.name} (${A.user.role})`;
-  const tabs = TABS.filter(([k]) => isAdmin || !['reports', 'menu'].includes(k));
+  const tabs = TABS.filter(([k]) => isAdmin || !['reports', 'menu', 'team'].includes(k));
   $('#tabs').innerHTML = tabs.map(([k, l]) => `<button class="tab ${k === A.tab ? 'on' : ''}" data-k="${k}">${l}</button>`).join('');
   document.querySelectorAll('#tabs .tab').forEach((b) => (b.onclick = () => { A.tab = b.dataset.k; boot(); }));
   render();
@@ -33,19 +33,21 @@ $('#lf').onsubmit = async (e) => {
 
 function render() {
   clearInterval(A.timer);
-  ({ orders, tables, reservations, inventory, menu, reports }[A.tab])();
+  $('#page').innerHTML = '<p>Loading…</p>';
+  window[A.tab]();
   if (A.tab === 'orders') A.timer = setInterval(orders, 10000);
 }
 
 // ---- Orders ----
-const NEXT = { pending: ['preparing', 'Start preparing'], preparing: ['ready', 'Mark ready'], ready: ['served', 'Mark served'], served: ['paid', 'Take payment'] };
+const NEXT = { pending: ['preparing', 'Start preparing'], preparing: ['ready', 'Mark ready'], ready: ['served', 'Mark served'], };
 async function orders() {
   const list = await api('/orders?scope=open').catch(() => []);
   $('#page').innerHTML = `<div class="head" style="margin-bottom:18px"><h2 style="font-size:40px">Open orders</h2><span style="color:var(--muted)">${list.length} active · refreshes every 10s</span></div>` +
     (list.length ? `<div class="cards">${list.map((o) => `<div class="ocard"><h3><span>#${o.id} ${o.type === 'dine-in' ? 'Table ' + o.table_number : 'Takeaway'}</span><span class="pill ${o.status}">${o.status}</span></h3>
       <div style="color:var(--muted);font-size:14px">${esc(o.customer_name)} · ${new Date(o.created_at.replace(' ', 'T') + 'Z').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
       <ul>${o.items.map((i) => `<li>${i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${o.notes ? `<div style="font-size:14px">Note: ${esc(o.notes)}</div>` : ''}
-      <b>${money(o.total)}</b><div class="acts">${NEXT[o.status] ? `<button class="btn sm primary" data-s="${NEXT[o.status][0]}" data-id="${o.id}">${NEXT[o.status][1]}</button>` : ''}<button class="btn sm danger" data-s="cancelled" data-id="${o.id}">Cancel</button></div></div>`).join('')}</div>` : '<div class="empty">No open orders right now.</div>');
+      <b>${money(o.total)}</b>${o.pay_choice && !o.pay_method ? `<div>Wants to pay: ${esc(o.pay_choice)}${o.pay_ref ? ' · ID ' + esc(o.pay_ref) : ''}</div>` : ''}<div class="acts">${o.pay_method ? `<span class="pill">paid · ${o.pay_method}</span>` : `<button class="btn sm" data-pay="${o.id}">Take payment</button>`}${NEXT[o.status] ? `<button class="btn sm primary" data-s="${NEXT[o.status][0]}" data-id="${o.id}">${NEXT[o.status][1]}</button>` : ''}<button class="btn sm danger" data-s="cancelled" data-id="${o.id}">Cancel</button></div></div>`).join('')}</div>` : '<div class="empty">No open orders right now.</div>');
+  document.querySelectorAll('[data-pay]').forEach((b) => (b.onclick = () => checkout(list.find((o) => o.id === +b.dataset.pay))));
   document.querySelectorAll('[data-s]').forEach((b) => (b.onclick = async () => {
     if (b.dataset.s === 'cancelled' && !confirm('Cancel this order? Ingredients return to stock.')) return;
     await run(api(`/orders/${b.dataset.id}/status`, { method: 'PATCH', body: { status: b.dataset.s } })); orders();

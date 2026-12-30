@@ -36,6 +36,7 @@ app.use('/api/reservations', require('./src/routes/reservations'));
 app.use('/api/orders', require('./src/routes/orders'));
 app.use('/api/inventory', require('./src/routes/inventory'));
 app.use('/api/reports', require('./src/routes/reports'));
+app.use('/api', require('./src/routes/extra'));
 
 /* ---------- fallbacks (must stay last) ---------- */
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Endpoint not found.' }));

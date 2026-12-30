@@ -22,11 +22,11 @@ async function loadMenu() {
   $('#menuGrid').innerHTML = S.menu.filter((m) => m.category === S.cat).map((m) => `
     <article class="dish ${m.in_stock ? '' : 'out'}"><div class="pic" style="background-image:url('${esc(m.image)}')">${m.in_stock ? (m.servings_left <= 5 ? `<span class="badge">Only ${m.servings_left} left</span>` : '') : '<span class="badge">Sold out</span>'}</div>
     <div class="row"><h3>${esc(m.name)}</h3><span class="price">${money(m.price)}</span></div><p>${esc(m.description)}</p>
-    <div class="foot"><span>${m.prep_minutes} min</span><button class="btn sm primary" data-add="${m.id}" ${m.in_stock ? '' : 'disabled'}>Add to order</button></div></article>`).join('');
+    <div class="foot"><span>${m.prep_minutes} min</span><span class="acts2"><button class="btn sm" data-recipe="${m.id}">Recipe</button><button class="btn sm primary" data-add="${m.id}" ${m.in_stock ? '' : 'disabled'}>Add to order</button></span></div></article>`).join('');
   document.querySelectorAll('[data-add]').forEach((b) => (b.onclick = () => add(+b.dataset.add)));
   count();
 }
-const saveCart = () => { localStorage.setItem('cart', JSON.stringify(S.cart)); count(); };
+const saveCart = () => { localStorage.setItem('cart', JSON.stringify(S.cart)); count(); dispatchEvent(new Event('cart')); };
 const count = () => ($('#cartCount').textContent = Object.values(S.cart).reduce((a, b) => a + b, 0));
 function add(id) {
   const m = S.menu.find((x) => x.id === id); const next = (S.cart[id] || 0) + 1;
@@ -55,8 +55,11 @@ function renderCart() {
     <form id="oForm">${S.type === 'dine-in' ? `<label>Your table</label><select name="table_id" required><option value="">Choose a table</option>${S.tables.map((t) => `<option value="${t.id}">Table ${t.number} (${t.capacity} seats)</option>`).join('')}</select>` : ''}
     <label>Name for the order</label><input name="customer_name" required>
     <label>Notes for the kitchen</label><textarea name="notes" placeholder="Allergies, no onions…"></textarea>
+    <label>Payment</label><select name="pay_choice" id="payChoice"><option value="cash">Cash</option><option value="card">Card</option><option value="scan">Scan (QR)</option></select>
+    <p id="payHelp" class="small">Pay cash at the table or counter.</p>
+    <div id="scanBox" hidden><img src="/images/pay-qr.png" alt="Ask our staff for the payment QR" style="max-width:200px;display:block"><label>Transaction ID (if already paid)</label><input name="pay_ref"></div>
     <div class="total"><span>Total</span><span>${money(total)}</span></div><div class="err" id="oErr"></div>
-    <button class="btn primary" style="width:100%">Place order</button></form>` : '<p style="color:var(--muted)">Your order is empty. Add dishes from the menu.</p>'}`;
+    <button class="btn primary" style="width:100%">Checkout</button></form>` : '<p style="color:var(--muted)">Your order is empty. Add dishes from the menu.</p>'}`;
   $('#x').onclick = closeCart;
   document.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => {
     const id = b.dataset.id, d = +b.dataset.d, m = S.menu.find((x) => x.id == id), n = (S.cart[id] || 0) + d;
@@ -65,10 +68,14 @@ function renderCart() {
   }));
   document.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { S.type = b.dataset.t; renderCart(); }));
   const f = $('#oForm');
+  if (f) $('#payChoice').onchange = (e) => {
+    $('#scanBox').hidden = e.target.value !== 'scan';
+    $('#payHelp').textContent = { cash: 'Pay cash at the table or counter.', card: 'Our staff will bring the card machine.', scan: 'Scan the code, then enter your transaction ID.' }[e.target.value];
+  };
   if (f) f.onsubmit = async (e) => {
     e.preventDefault(); const fd = Object.fromEntries(new FormData(f));
     try {
-      const o = await api('/orders', { method: 'POST', body: { type: S.type, table_id: fd.table_id ? +fd.table_id : undefined, customer_name: fd.customer_name, notes: fd.notes,
+      const o = await api('/orders', { method: 'POST', body: { type: S.type, table_id: fd.table_id ? +fd.table_id : undefined, customer_name: fd.customer_name, notes: fd.notes, pay_choice: fd.pay_choice, pay_ref: fd.pay_choice === 'scan' ? fd.pay_ref : '',
         items: Object.entries(S.cart).map(([id, qty]) => ({ menu_item_id: +id, qty })) } });
       S.cart = {}; saveCart(); track(o.id); loadMenu();
     } catch (err) { $('#oErr').textContent = err.message; }
@@ -84,7 +91,7 @@ async function track(id) {
       <div class="steps">${STAGES.map((_, i) => `<i class="${o.status !== 'cancelled' && i <= at ? 'on' : ''}"></i>`).join('')}</div>
       ${o.items.map((i) => `<div class="line"><div class="n">${i.qty} × ${esc(i.name)}</div><div>${money(i.qty * i.unit_price)}</div></div>`).join('')}
       <div class="total"><span>Total</span><span>${money(o.total)}</span></div>
-      <p class="small" style="color:var(--muted)">This page updates automatically. Pay at the table or counter.</p>`;
+      <p class="small" style="color:var(--muted)">This page updates automatically. ${o.status === 'cancelled' ? 'This order was cancelled.' : o.pay_method || o.status === 'paid' ? `<b>Your payment is received. ${o.type === 'dine-in' ? 'Thank you for dining with us.' : 'Thank you for choosing us.'}</b>` : 'Thank you! Our staff will confirm your payment (' + esc(o.pay_choice || 'at the counter') + ').'}</p>`;
     $('#x').onclick = closeCart; if (['paid', 'cancelled'].includes(o.status)) clearInterval(S.poll);
   };
   await draw(); clearInterval(S.poll); S.poll = setInterval(draw, 8000);

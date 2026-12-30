@@ -4,8 +4,8 @@ const { staff, HttpError, wrap } = require('../auth');
 const { deduct, restore } = require('../stock');
 
 const TZ = process.env.RESTAURANT_TZ || 'Asia/Karachi';
-const FLOW = { pending: ['preparing', 'cancelled'], preparing: ['ready', 'cancelled'], ready: ['served', 'cancelled'], served: ['paid', 'cancelled'], paid: [], cancelled: [] };
-const SELECT_ORDER = `SELECT o.*, t.number AS table_number FROM orders o LEFT JOIN tables t ON t.id = o.table_id`;
+const FLOW = { pending: ['preparing', 'cancelled'], preparing: ['ready', 'cancelled'], ready: ['served', 'cancelled'], served: ['cancelled'], paid: [], cancelled: [] };
+const SELECT_ORDER = `SELECT o.*, t.number AS table_number, p.method AS pay_method FROM orders o LEFT JOIN payments p ON p.order_id = o.id LEFT JOIN tables t ON t.id = o.table_id`;
 
 // attaches items to a list of orders using ONE extra query
 const attachItems = async (orders, q = db) => {
@@ -28,7 +28,8 @@ const releaseTable = async (tableId, q) => {
 };
 
 router.post('/', wrap(async (req, res) => {
-  const { type = 'dine-in', table_id, customer_name, notes, items } = req.body || {};
+  const { type = 'dine-in', table_id, customer_name, notes, items, pay_choice, pay_ref } = req.body || {};
+  if (pay_choice && !['cash', 'card', 'scan'].includes(pay_choice)) throw new HttpError(400, 'Choose cash, card or scan.');
   if (!['dine-in', 'takeaway'].includes(type)) throw new HttpError(400, 'Order type must be dine-in or takeaway.');
   if (!customer_name || !customer_name.trim()) throw new HttpError(400, 'Enter a name for the order.');
   if (!Array.isArray(items) || !items.length) throw new HttpError(400, 'Add at least one dish to your order.');
@@ -51,6 +52,7 @@ router.post('/', wrap(async (req, res) => {
       [type, type === 'dine-in' ? table_id : null, customer_name.trim(), notes || null, total])).id;
     for (const l of lines) await tx.run('INSERT INTO order_items (order_id,menu_item_id,name,qty,unit_price) VALUES (?,?,?,?,?)', [oid, l.menu_item_id, l.name, l.qty, l.unit_price]);
     if (type === 'dine-in') await tx.run(`UPDATE tables SET status='occupied' WHERE id = ?`, [table_id]);
+    await tx.run('UPDATE orders SET pay_choice = ?, pay_ref = ? WHERE id = ?', [pay_choice || null, String(pay_ref || '').trim().slice(0, 40) || null, oid]);
     return oid;
   });
   res.status(201).json(await full(id));
@@ -58,6 +60,7 @@ router.post('/', wrap(async (req, res) => {
 
 router.get('/:id', wrap(async (req, res) => {
   const o = await full(req.params.id);
+  if (o) delete o.pay_ref;
   o ? res.json(o) : res.status(404).json({ error: 'Order not found.' });
 }));
 
@@ -75,11 +78,13 @@ router.patch('/:id/status', staff, wrap(async (req, res) => {
   const o = await db.get('SELECT * FROM orders WHERE id = ?', [req.params.id]);
   if (!o) throw new HttpError(404, 'Order not found.');
   if (!FLOW[o.status].includes(status)) throw new HttpError(409, `An order that is ${o.status} cannot become ${status}.`);
+  if (status === 'cancelled' && await db.get('SELECT 1 FROM payments WHERE order_id = ?', [o.id])) throw new HttpError(409, 'A paid order cannot be cancelled.');
+  const next = status === 'served' && await db.get('SELECT 1 FROM payments WHERE order_id = ?', [o.id]) ? 'paid' : status;
   await db.transaction(async (tx) => {
     if (status === 'cancelled') await restore(tx, await tx.all('SELECT menu_item_id, qty FROM order_items WHERE order_id = ?', [o.id]));
     await tx.run('UPDATE orders SET status = ?, paid_at = COALESCE(?, paid_at) WHERE id = ?',
-      [status, status === 'paid' ? new Date().toISOString() : null, o.id]);
-    if (status === 'paid' || status === 'cancelled') await releaseTable(o.table_id, tx);
+      [next, null, o.id]);
+    if (next === 'paid' || next === 'cancelled') await releaseTable(o.table_id, tx);
   });
   res.json(await full(o.id));
 }));
