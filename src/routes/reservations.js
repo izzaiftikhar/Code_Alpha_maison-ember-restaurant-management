@@ -10,7 +10,7 @@ const JOIN = `SELECT r.*, t.number AS table_number, t.capacity AS table_capacity
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
 
 router.post('/', wrap(async (req, res) => {
-  const { customer_name, phone, party_size, date, time, notes, table_id } = req.body || {};
+  const { customer_name, phone, party_size, date, time, notes, table_id, hold } = req.body || {};
   const party = parseInt(party_size, 10);
   if (!customer_name || !phone || !(party > 0)) throw new HttpError(400, 'Enter your name, phone number and party size.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !/^\d{2}:\d{2}$/.test(time || '')) throw new HttpError(400, 'Choose a valid date and time.');
@@ -21,14 +21,38 @@ router.post('/', wrap(async (req, res) => {
 
   const id = await db.transaction(async (tx) => {
     await tx.query('SELECT pg_advisory_xact_lock(42)');          // serialise bookings, no double-booking
-    const free = await freeTablesFor(date, time, party, tx);
-    const table = table_id ? free.find((t) => t.id === Number(table_id)) : free[0];
+    const token = String(hold || '');
+    const free = await freeTablesFor(date, time, party, tx, 0, token);
+    const held = await tx.get('SELECT table_id FROM reservation_holds WHERE token = ? AND "date" = ? AND "time" = ? AND expires_at > NOW()', [token, date, time]);
+    const table = table_id ? free.find((t) => t.id === Number(table_id)) : free.find((t) => t.id === held?.table_id) || free[0];
+    await tx.run('DELETE FROM reservation_holds WHERE token = ?', [token]);
     if (!table) throw new HttpError(409, 'No table is free at that time. Try another time or a smaller party.');
     const code = crypto.randomBytes(3).toString('hex').toUpperCase();
     return (await tx.get(`INSERT INTO reservations (code,table_id,customer_name,phone,party_size,"date","time",duration_min,notes) VALUES (?,?,?,?,?,?,?,?,?) RETURNING id`,
       [code, table.id, customer_name.trim(), phone.trim(), party, date, time, DURATION, notes || null])).id;
   });
   res.status(201).json(await db.get(`${JOIN} WHERE r.id = ?`, [id]));
+}));
+
+const HOLD_SECONDS = 300, HOLDS_PER_IP = 3;
+router.post('/hold', wrap(async (req, res) => {
+  const { date, time, party_size, previous } = req.body || {};
+  const party = parseInt(party_size, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !/^\d{2}:\d{2}$/.test(time || '') || !(party > 0) || date < today()
+    || toMin(time) < toMin(OPEN) || toMin(time) > toMin(LAST)) throw new HttpError(400, 'Choose a valid date, time and party size.');
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
+  const token = crypto.randomBytes(16).toString('hex');
+  await db.transaction(async (tx) => {
+    await tx.query('SELECT pg_advisory_xact_lock(42)');
+    await tx.run('DELETE FROM reservation_holds WHERE expires_at <= NOW() OR token = ?', [String(previous || '')]);
+    // limit per visitor so nobody can block the whole dining room
+    const mine = await tx.all('SELECT token FROM reservation_holds WHERE ip = ?', [ip]);
+    if (mine.length >= HOLDS_PER_IP) throw new HttpError(429, 'Too many tables on hold. Please wait a few minutes.');
+    const table = (await freeTablesFor(date, time, party, tx))[0];
+    if (!table) throw new HttpError(409, 'No table is free at that time. Try another slot.');
+    await tx.run(`INSERT INTO reservation_holds (token,table_id,"date","time",ip,expires_at) VALUES (?,?,?,?,?,NOW() + INTERVAL '${HOLD_SECONDS} seconds')`, [token, table.id, date, time, ip]);
+  });
+  res.status(201).json({ token, seconds: HOLD_SECONDS });
 }));
 
 router.get('/lookup/:code', wrap(async (req, res) => {

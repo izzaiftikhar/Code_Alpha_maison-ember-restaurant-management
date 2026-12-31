@@ -101,17 +101,42 @@ async function track(id) {
 const sel = $('#resForm [name=time]');
 for (let h = 12; h <= 22; h++) ['00', '30'].forEach((m) => { if (h === 22 && m === '30') return; const t = `${String(h).padStart(2, '0')}:${m}`; sel.insertAdjacentHTML('beforeend', `<option value="${t}" ${t === '20:00' ? 'selected' : ''}>${t}</option>`); });
 const dateEl = $('#resForm [name=date]'); const d0 = new Date(); dateEl.min = dateEl.value = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}`;
+// ---------- Table hold while the form is being filled ----------
+let hold = '', holdTimer = null, holding = Promise.resolve(), started = false;
+function holdTable() {
+  holding = holding.then(async () => {
+    const f = Object.fromEntries(new FormData($('#resForm'))); const a = $('#avail');
+    clearInterval(holdTimer);
+    try {
+      const r = await api('/reservations/hold', { method: 'POST', body: { date: f.date, time: f.time, party_size: f.party_size, previous: hold } });
+      hold = r.token;
+      const end = Date.now() + r.seconds * 1000;
+      const tick = () => {
+        const s = Math.max(0, Math.round((end - Date.now()) / 1000));
+        a.className = 'avail ' + (s ? 'good' : 'bad');
+        a.textContent = s ? `We're holding a table for you: ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : 'Your hold has expired. Tap your name or phone to hold again.';
+        if (!s) { clearInterval(holdTimer); started = false; }
+      };
+      tick(); holdTimer = setInterval(tick, 1000);
+    } catch (e) { hold = ''; started = false; a.className = 'avail bad'; a.textContent = e.message; }
+  });
+}
+['customer_name', 'phone'].forEach((n) => $(`#resForm [name=${n}]`).addEventListener('focus', () => { if (!started) { started = true; holdTable(); } }));
+
 async function checkAvail() {
+  if (started) return holdTable();
   const f = Object.fromEntries(new FormData($('#resForm'))); const a = $('#avail');
   if (!f.date || !f.time || !(+f.party_size > 0)) return;
-  try { const r = await api(`/tables/availability?date=${f.date}&time=${f.time}&party=${f.party_size}`);
+  try { const r = await api(`/tables/availability?date=${f.date}&time=${f.time}&party=${f.party_size}&hold=${hold}`);
     a.className = 'avail ' + (r.available ? 'good' : 'bad'); a.textContent = r.available ? `${r.tables.length} table(s) available at ${f.time}` : 'No table free at this time. Try another slot.'; } catch (e) { a.textContent = ''; }
 }
 ['date', 'time', 'party_size'].forEach((n) => $(`#resForm [name=${n}]`).addEventListener('change', checkAvail)); checkAvail();
 $('#resForm').onsubmit = async (e) => {
   e.preventDefault(); $('#resErr').textContent = '';
+  const form = e.target; await holding;
   try {
-    const r = await api('/reservations', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
+    const r = await api('/reservations', { method: 'POST', body: { ...Object.fromEntries(new FormData(form)), hold } });
+    clearInterval(holdTimer); hold = ''; started = false;
     $('#resDone').innerHTML = `<div class="confirm"><b>You're booked, ${esc(r.customer_name)}.</b><br>Table ${r.table_number} for ${r.party_size} on ${esc(r.date)} at ${esc(r.time)}.<br>Confirmation code: <b class="code">${esc(r.code)}</b><br><span class="small">Keep this code to cancel your booking.</span></div>`;
     checkAvail();
   } catch (err) { $('#resErr').textContent = err.message; }

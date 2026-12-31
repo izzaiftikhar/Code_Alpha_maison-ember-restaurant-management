@@ -10,7 +10,7 @@ router.get('/availability', wrap(async (req, res) => {
   const { date, time, party } = req.query;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !/^\d{2}:\d{2}$/.test(time || '') || !(parseInt(party, 10) > 0))
     return res.status(400).json({ error: 'Provide date (YYYY-MM-DD), time (HH:MM) and party size.' });
-  const free = await freeTablesFor(date, time, parseInt(party, 10));
+  const free = await freeTablesFor(date, time, parseInt(party, 10), db, 0, String(req.query.hold || ''));
   res.json({ available: free.length > 0, tables: free });
 }));
 
